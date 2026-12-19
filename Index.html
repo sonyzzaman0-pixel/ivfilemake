@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --mute:#667085; --line:#d9dee7; --acc:#1a5fd0; --ok:#157347; --warn:#b54708; --bad:#c0392b; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12161c; --card:#1b212b; --ink:#e8ecf2; --mute:#98a2b3; --line:#2e3744; --acc:#6ea0ff; --ok:#4cc38a; --warn:#f0a35c; --bad:#ff7b6b; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,"Noto Sans Bengali","Segoe UI",sans-serif; }
+  .wrap { max-width:920px; margin:0 auto; padding:20px 14px 60px; }
+  h1 { font-size:20px; margin:4px 0 16px; }
+  h2 { font-size:14px; margin:0 0 10px; color:var(--mute); text-transform:uppercase; letter-spacing:.04em; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px 14px; }
+  label { display:block; font-size:13px; color:var(--mute); }
+  input[type=text], input[type=email], input[type=file], select {
+    width:100%; margin-top:3px; padding:8px 10px; border:1px solid var(--line); border-radius:8px;
+    background:var(--bg); color:var(--ink); font:inherit; }
+  input:focus, select:focus { outline:2px solid var(--acc); outline-offset:-1px; }
+  button { font:inherit; font-weight:600; padding:9px 16px; border:0; border-radius:9px; background:var(--acc); color:#fff; cursor:pointer; }
+  button.sec { background:transparent; color:var(--acc); border:1px solid var(--acc); }
+  button.sm { padding:5px 10px; font-size:13px; }
+  button.danger { background:transparent; color:var(--bad); border:1px solid var(--bad); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+  .hide { display:none !important; }
+  .note { font-size:13px; color:var(--mute); margin-top:6px; }
+  .err { color:var(--bad); font-weight:600; margin-top:10px; white-space:pre-wrap; }
+  .ok { color:var(--ok); font-weight:600; }
+  .n-warn { color:var(--warn); } .n-ok { color:var(--ok); } .n-info { color:var(--mute); }
+  .notes div { margin:2px 0; }
+  details > summary { cursor:pointer; font-weight:600; margin-bottom:10px; }
+  .appcard { border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px; background:var(--bg); }
+  .apphead { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .tab.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .preset-row { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-top:10px; }
+  .preset-row input { max-width:260px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin-top:8px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 8px; text-align:left; }
+  .result { border-top:1px solid var(--line); padding:12px 0; }
+  .result:first-child { border-top:0; }
+  .sel-del { display:flex; gap:6px; align-items:flex-end; }
+  .sel-del label { flex:1; }
+
+/* ===== ফর্ম যাচাই সেকশনের নিজস্ব CSS (অন্য অংশে প্রভাব ফেলে না) ===== */
+#sec-check { --ck-fg:#1f2328; --ck-muted:#656d76; --ck-line:#d0d7de; --ck-card:#f6f8fa; --ck-ok:#1a7f37; --ck-okbg:#dafbe1;
+  --ck-bad:#cf222e; --ck-badbg:#ffebe9; --ck-warn:#9a6700; --ck-warnbg:#fff8c5; --ck-diff:#0550ae; --ck-diffbg:#ddf4ff; --ck-same:#656d76; --ck-btn:#0969da; }
+@media (prefers-color-scheme: dark) {
+  #sec-check { --ck-fg:#e6edf3; --ck-muted:#8d96a0; --ck-line:#30363d; --ck-card:#161b22; --ck-ok:#3fb950; --ck-okbg:#12261e;
+    --ck-bad:#ff7b72; --ck-badbg:#2d1214; --ck-warn:#d29922; --ck-warnbg:#2d2208; --ck-diff:#79c0ff; --ck-diffbg:#0c2d4a; --ck-same:#8d96a0; --ck-btn:#388bfd; }
+}
+#sec-check h1 { font-size:1.3rem; margin:4px 0; }
+#sec-check h2 { font-size:1.05rem; margin:24px 0 6px; color:var(--ck-fg); text-transform:none; letter-spacing:0; }
+#sec-check p.sub { color:var(--ck-muted); margin:0 0 16px; font-size:.9rem; }
+#sec-check .ck-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+@media (max-width:720px) { #sec-check .ck-grid { grid-template-columns:1fr; } }
+#sec-check .box { background:var(--ck-card); border:1px solid var(--ck-line); border-radius:10px; padding:12px; }
+#sec-check .box label { display:block; font-weight:600; margin-bottom:2px; color:var(--ck-fg); font-size:15px; }
+#sec-check .box small { display:block; color:var(--ck-muted); margin-bottom:8px; }
+#sec-check input[type=file] { width:100%; }
+#sec-check #ck_go { margin-top:14px; background:var(--ck-btn); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-size:1rem; cursor:pointer; }
+#sec-check #ck_go:disabled { opacity:.5; cursor:wait; }
+#sec-check #ck_status { margin-top:12px; color:var(--ck-muted); }
+#sec-check .count { font-weight:600; margin:4px 0 6px; font-size:.9rem; }
+#sec-check .ck-wrap { overflow-x:auto; }
+#sec-check table { border-collapse:collapse; width:100%; font-size:.9rem; }
+#sec-check th, #sec-check td { border:1px solid var(--ck-line); padding:6px 8px; text-align:left; vertical-align:top; }
+#sec-check th { background:var(--ck-card); }
+#sec-check td:first-child { white-space:nowrap; font-weight:600; }
+#sec-check tr.ok td:first-child { background:var(--ck-okbg); color:var(--ck-ok); }
+#sec-check tr.bad td:first-child { background:var(--ck-badbg); color:var(--ck-bad); }
+#sec-check tr.warn td:first-child { background:var(--ck-warnbg); color:var(--ck-warn); }
+#sec-check tr.diff td:first-child { background:var(--ck-diffbg); color:var(--ck-diff); }
+#sec-check tr.same td { color:var(--ck-same); }
+#sec-check tr.same.hidden { display:none; }
+#sec-check .toggle { font-size:.85rem; margin:6px 0; display:inline-block; color:var(--ck-fg); }
+#sec-check .ck-note { color:var(--ck-muted); font-size:.8rem; margin-top:20px; }
+
+/* ===== উপরের বার ও হোম ===== */
+.topbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.topbar b { margin-right:6px; }
+.nav { display:flex; gap:8px; flex-wrap:wrap; }
+.nav button { background:transparent; color:var(--ink); border:1px solid var(--line); padding:6px 12px; font-size:14px; }
+.nav button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+.pcbox { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:13px; color:var(--mute); }
+.pcbox input { width:150px; margin:0; padding:5px 8px; }
+.homegrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin-top:6px; }
+.homecard { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:20px; cursor:pointer; text-align:left; color:var(--ink); }
+.homecard:hover { border-color:var(--acc); }
+.homecard .big { font-size:18px; font-weight:700; margin-bottom:6px; }
+.homecard .sm { color:var(--mute); font-size:14px; line-height:1.6; font-weight:400; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <b>ভিসা সহায়ক</b>
+    <div class="nav">
+      <button data-go="home">🏠 হোম</button>
+      <button data-go="iim">১. .iim ও Word তৈরি</button>
+      <button data-go="check">২. ফর্ম যাচাই</button>
+    </div>
+    <div class="pcbox hide" id="pcBox"><span>API</span><input type="text" id="apiInput" placeholder="https://script.google.com/macros/s/…/exec" style="width:240px" autocomplete="off"><span>পাসকোড</span><input type="password" id="pcInput" autocomplete="off"></div>
+  </div>
+  <div id="home">
+    <div class="homegrid">
+      <button class="homecard" data-go="iim"><div class="big">১. .iim ও Word তৈরি</div>
+        <div class="sm">পাসপোর্ট বা পুরোনো ভিসা ফর্ম (PDF) পড়ে iMacros ফাইল, Visa Undertaking ও Consent letter বানায়। মেডিকেল, সহযোগী ও টুরিস্ট।</div></button>
+      <button class="homecard" data-go="check"><div class="big">২. ফর্ম যাচাই</div>
+        <div class="sm">পাসপোর্টের সাথে ভিসা ফর্ম মেলানো, ফর্মের নিজস্ব ভুল ধরা (ফোন, ইমেইল, বয়স, তারিখ) এবং পুরোনো বনাম নতুন ফর্মের পার্থক্য।</div></button>
+    </div>
+  </div>
+
+  <div id="sec-iim" class="hide">
+  <h1>.iim ও Undertaking জেনারেটর</h1>
+
+  <!-- ===== ধাপ ১ ===== -->
+  <div id="step1">
+
+    <div class="card">
+      <details>
+        <summary>পুরোনো আবেদন খুঁজুন (নাম / পাসপোর্ট / ফোন)</summary>
+        <div class="row" style="margin-top:0">
+          <input type="text" id="q_log" placeholder="যেমন: AMINUL বা A1143" style="max-width:300px">
+          <button class="sec sm" id="btnSearch">খুঁজুন</button>
+        </div>
+        <div id="logResult"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>১. সবার জন্য এক তথ্য</h2>
+      <div class="grid">
+        <label>Email<input type="email" id="i_email"></label>
+        <label>ফোন নম্বর (01XXXXXXXXX)<input type="text" id="i_phone"></label>
+        <label class="s-med">Hospital Reference No<input type="text" id="i_hospRef" placeholder="M301126CVQNI"></label>
+        <label class="s-med">Disease / রোগ<input type="text" id="i_disease" placeholder="ENT PATIENT"></label>
+      </div>
+      <div class="grid" style="margin-top:10px">
+        <div class="sel-del s-med"><label>হাসপাতাল<select id="p_hospital"></select></label><button class="danger sm" data-del="hospital">মুছুন</button></div>
+        <div class="sel-del s-tour"><label>হোটেল (টুরিস্ট)<select id="p_hotel"></select></label><button class="danger sm" data-del="hotel">মুছুন</button></div>
+      </div>
+      <div class="note">এজেন্ট/স্পনসর সবসময় আপনার ঠিক করা মানই থাকবে। হাসপাতালে "ডিফল্ট" থাকলে Apollo-র মান বসবে।</div>
+      <details class="s-med" style="margin-top:10px">
+        <summary>+ নতুন হাসপাতাল যোগ করুন (একবার দিলেই সেভ থাকবে)</summary>
+        <div class="grid">
+          <label>হাসপাতালের নাম *<input type="text" id="nh_hospName" placeholder="Fortis Hospital"></label>
+          <label>ঠিকানা ১ *<input type="text" id="nh_hospAddr1" placeholder="730, Anandapur,"></label>
+          <label>ঠিকানা ২<input type="text" id="nh_hospAddr2" placeholder="EM Bypass,"></label>
+          <label>শহর * (ওয়েবসাইটের তালিকার মতো হুবহু)<input type="text" id="nh_hospCity" placeholder="Kolkata"></label>
+          <label>রাজ্য * (ওয়েবসাইটের তালিকার মতো হুবহু)<input type="text" id="nh_hospState" placeholder="WEST BENGAL"></label>
+          <label>ফোন<input type="text" id="nh_hospPhone" placeholder="913366284444"></label>
+          <label>ইমেইল<input type="text" id="nh_hospEmail"></label>
+          <label>ডাক্তার<input type="text" id="nh_doctor" placeholder="DR ..."></label>
+        </div>
+        <div class="row"><button class="sec sm" id="btnAddHosp">হাসপাতাল সেভ করুন</button><span class="note" id="nhMsg"></span></div>
+      </details>
+      <div style="height:10px"></div>
+      <label>অন্য পিসির ফোল্ডার (ঐচ্ছিক) — <b>খালি রাখলে</b> ডিফল্ট <code>G:\India Visa\1. Photo Macros\</code> ব্যবহার হবে
+        <input type="text" id="i_basePath" placeholder="খালি = G:\India Visa\1. Photo Macros\"></label>
+      <div class="note">লিখলে সব ফাইলের পাথ এই ফোল্ডার দিয়ে শুরু হবে (এই ব্রাউজারে মনে থাকবে)। ভেতরে <b>1. Photo</b> ও <b>3. Doc</b> সাবফোল্ডার থাকতে হবে। আবার ডিফল্টে ফিরতে ঘরটা খালি করে দিন।</div>
+    </div>
+
+    <div class="card">
+      <h2>২. আবেদনকারী ও ফাইল</h2>
+      <div id="rows"></div>
+      <div class="row">
+        <button class="sec" id="btnAdd">+ আরেকজন যোগ করুন (আগের জনের ধরন ও রোগীর তথ্য কপি হবে)</button>
+      </div>
+      <div class="note">ছবি ব্রাউজারেই ছোট করা হয়। পাসপোর্টের ডেটা পেজ ও ঠিকানার পেজ একসাথে এক ছবিতে হলে ভালো।</div>
+      <div class="row"><button id="btnRead">পড়ুন ও ফর্ম সাজান</button><span id="readStatus" class="note"></span></div>
+      <div class="err" id="err1"></div>
+    </div>
+  </div>
+
+  <!-- ===== ধাপ ২ ===== -->
+  <div id="step2" class="hide">
+    <div class="card"><span class="ok">তথ্য পড়া হয়েছে।</span> প্রতিজনের তথ্য মিলিয়ে নিন, ভুল থাকলে ঠিক করুন।</div>
+    <div class="tabs" id="tabs"></div>
+    <div id="formArea"></div>
+    <div class="row">
+      <button id="btnGen">সবার .iim ও Word তৈরি করুন</button>
+      <button class="sec" id="btnBack">← পেছনে</button>
+    </div>
+    <div class="err" id="err2"></div>
+  </div>
+
+  <!-- ===== ধাপ ৩ ===== -->
+  <div id="step3" class="hide">
+    <div class="card">
+      <h2>তৈরি হয়েছে</h2>
+      <div class="row" id="zipRow" style="margin-top:0"></div>
+      <div id="results"></div>
+    </div>
+    <div class="row"><button class="sec" id="btnNew">নতুন আবেদন</button><button class="sec" id="btnEdit">← ফর্মে ফিরুন</button></div>
+  </div>
+
+</div>
+
+  <div id="sec-check" class="hide">
+<h1>পাসপোর্ট ও ভিসা ফর্ম যাচাই</h1>
+  <p class="sub">ছবি (JPG/PNG) অথবা PDF আপলোড করুন। শুধু নতুন ভিসা ফর্ম আবশ্যক, বাকি দুইটি ঐচ্ছিক।</p>
+
+  <div class="ck-grid">
+    <div class="box"><label for="ck_pp">১. পাসপোর্ট</label>
+      <small>ঐচ্ছিক: দিলে নতুন ফর্মের সাথে মেলানো হবে</small>
+      <input id="ck_pp" type="file" accept="image/*,application/pdf"></div>
+    <div class="box"><label for="ck_nv">২. নতুন ভিসা ফর্ম *</label>
+      <small>আবশ্যক: এটিই যাচাই হবে</small>
+      <input id="ck_nv" type="file" accept="image/*,application/pdf"></div>
+    <div class="box"><label for="ck_ov">৩. পুরনো ভিসা ফর্ম</label>
+      <small>ঐচ্ছিক: দিলে নতুনের সাথে পার্থক্য দেখাবে</small>
+      <input id="ck_ov" type="file" accept="image/*,application/pdf"></div>
+  </div>
+
+  <button id="ck_go">যাচাই করুন</button>
+  <div id="ck_status"></div>
+  <div id="ck_out"></div>
+
+  <p class="ck-note">ফাইল AI সেবায় (Gemini/Claude) পাঠানো হয়। ব্যক্তিগত তথ্য থাকায় শুধু নিজের Google অ্যাকাউন্টে চালান।
+    AI ভুল পড়তে পারে, তাই ❌ ও ⚠️ চিহ্নিত ঘর মূল ফাইলের সাথে নিজে দেখে নিন।</p>
+</div>
+</div>
+
+<script>
+/*__CONFIG__*/
+window.VISA_CONFIG = { apiUrl: '' };
+</script>
+<script>
+// ---------- ফর্মের ঘর: [key, label, section, onlyTypes(comma)] ----------
+var SEC_HOSP = 'হাসপাতাল (ডিফল্ট)', SEC_HOTEL = 'হোটেল (টুরিস্ট)', SEC_AGENT = 'এজেন্ট ও গন্তব্য (ডিফল্ট)';
+var FIELDS = [
+  ['surname','Surname','পাসপোর্ট'], ['givenName','Given name','পাসপোর্ট'], ['gender','Gender (F/M)','পাসপোর্ট'],
+  ['dob','জন্ম তারিখ DD/MM/YYYY','পাসপোর্ট'], ['birthPlace','জন্মস্থান','পাসপোর্ট'],
+  ['personalNo','Personal No (NIC ঘরে বসবে)','পাসপোর্ট'], ['passportNo','Passport No','পাসপোর্ট'],
+  ['issuePlace','Issue place','পাসপোর্ট'], ['issueDate','Issue date','পাসপোর্ট'], ['expiryDate','Expiry date','পাসপোর্ট'],
+  ['prevPptNo','আগের পাসপোর্ট নং (না থাকলে খালি)','পাসপোর্ট'], ['prevPptDate','আগের পাসপোর্টের Issue date','পাসপোর্ট'],
+  ['prevPptPlace','আগের পাসপোর্টের Issue place (টুরিস্ট)','পাসপোর্ট','tourist'],
+  ['minor','১৮ বছরের কম? (1 = হ্যাঁ, খালি = না)','পাসপোর্ট','medical,companion'],
+
+  ['fatherPassport','পিতার পাসপোর্ট নং','Consent letter (১৮ বছরের কম)','medical,companion'],
+  ['motherPassport','মাতার পাসপোর্ট নং','Consent letter (১৮ বছরের কম)','medical,companion'],
+  ['consentPurpose','উদ্দেশ্য (letter-এ: "purpose of ...")','Consent letter (১৮ বছরের কম)','medical,companion'],
+
+  ['fatherName','পিতার নাম','পরিবার'], ['fatherPob','পিতার জন্মস্থান','পরিবার'],
+  ['motherName','মাতার নাম','পরিবার'], ['motherPob','মাতার জন্মস্থান','পরিবার'],
+  ['spouseName','স্বামী/স্ত্রীর নাম (না থাকলে খালি)','পরিবার'], ['spousePob','স্বামী/স্ত্রীর জন্মস্থান','পরিবার'],
+  ['marital','Marital status কোড (0 = বিবাহিত)','পরিবার'],
+
+  ['permAdd1','স্থায়ী ঠিকানা ১','ঠিকানা'], ['permAdd2','স্থায়ী ঠিকানা ২','ঠিকানা'], ['permAdd3','স্থায়ী ঠিকানা ৩','ঠিকানা'],
+  ['presAdd1','বর্তমান ঠিকানা ১','ঠিকানা'], ['presAdd2','বর্তমান ঠিকানা ২','ঠিকানা'], ['presAdd3','বর্তমান ঠিকানা ৩','ঠিকানা'],
+  ['pincode','Pincode','ঠিকানা'], ['fullAddress','Word ফর্মের ঠিকানা (এক লাইন)','ঠিকানা'],
+
+  ['email','Email','যোগাযোগ ও ভ্রমণ'], ['phone','ফোন','যোগাযোগ ও ভ্রমণ'],
+  ['journeyDate','Journey date (আজ + ২৫ দিন)','যোগাযোগ ও ভ্রমণ'], ['returnDate','ফেরত তারিখ (Word)','যোগাযোগ ও ভ্রমণ'],
+  ['duration','Duration','যোগাযোগ ও ভ্রমণ'], ['entryType','Entry type কোড','যোগাযোগ ও ভ্রমণ'],
+  ['entryPoint','Entry point','যোগাযোগ ও ভ্রমণ'], ['exitPoint','Exit point','যোগাযোগ ও ভ্রমণ'],
+
+  ['oldVisaNo','আগের ভিসা নং (না থাকলে খালি)','আগের ভিসা'], ['oldVisaType','আগের ভিসার টাইপ কোড','আগের ভিসা'],
+  ['oldVisaPlace','Issue place','আগের ভিসা'], ['oldVisaDate','Issue date','আগের ভিসা'],
+
+  ['religion','Religion','অন্যান্য (ডিফল্ট)'], ['education','Education','অন্যান্য (ডিফল্ট)'], ['identityMarks','Identity marks','অন্যান্য (ডিফল্ট)'],
+  ['occupation','Occupation','অন্যান্য (ডিফল্ট)'], ['occupationOther','Occupation (other)','অন্যান্য (ডিফল্ট)'],
+  ['empName','Employer','অন্যান্য (ডিফল্ট)'], ['empDesignation','Designation','অন্যান্য (ডিফল্ট)'],
+  ['empAddress','Employer address','অন্যান্য (ডিফল্ট)'], ['empPhone','Employer phone','অন্যান্য (ডিফল্ট)'],
+
+  ['hospName','হাসপাতালের নাম',SEC_HOSP,'medical,companion'], ['hospAddr1','ঠিকানা ১',SEC_HOSP,'medical,companion'],
+  ['hospAddr2','ঠিকানা ২',SEC_HOSP,'medical,companion'], ['hospCity','শহর',SEC_HOSP,'medical,companion'],
+  ['hospState','রাজ্য',SEC_HOSP,'medical,companion'], ['hospPhone','ফোন',SEC_HOSP,'medical,companion'],
+  ['hospEmail','ইমেইল',SEC_HOSP,'medical,companion'], ['doctor','ডাক্তার',SEC_HOSP,'medical,companion'],
+  ['hospRef','Hospital Ref No',SEC_HOSP,'medical,companion'], ['disease','Disease',SEC_HOSP,'medical,companion'],
+
+  ['hotelName','হোটেলের নাম',SEC_HOTEL,'tourist'], ['hotelFullName','হোটেলের পূর্ণ নাম (Pvt Ltd সহ)',SEC_HOTEL,'tourist'],
+  ['hotelAddr1','ঠিকানা ১',SEC_HOTEL,'tourist'], ['hotelAddr2','ঠিকানা ২',SEC_HOTEL,'tourist'],
+  ['hotelPrvAdd2','আগের ভ্রমণ ঠিকানা (রাস্তা)',SEC_HOTEL,'tourist'], ['hotelCity','শহর',SEC_HOTEL,'tourist'],
+  ['hotelState','রাজ্য',SEC_HOTEL,'tourist'], ['hotelPhone','ফোন (ইন্ডিয়া রেফারেন্স — অংশ I)',SEC_HOTEL,'tourist'],
+  ['hotelStayAddr','থাকার জায়গার ঠিকানা (অংশ H) — খালি = ঠিকানা ১+২',SEC_HOTEL,'tourist'],
+  ['hotelStayPhone','থাকার জায়গার ফোন (অংশ H) — খালি = উপরের ফোন',SEC_HOTEL,'tourist'],
+
+  ['agentName','বাংলাদেশের স্পনসর/এজেন্ট',SEC_AGENT], ['agentAddr1','ঠিকানা ১',SEC_AGENT],
+  ['agentAddr2','ঠিকানা ২',SEC_AGENT], ['agentPhone','ফোন',SEC_AGENT],
+  ['companionCity','গন্তব্য শহর (112)',SEC_AGENT,'companion,tourist'], ['companionCountry','গন্তব্য দেশ (334)',SEC_AGENT,'companion,tourist'],
+
+  ['ptName','রোগীর নাম','রোগীর তথ্য','companion'], ['ptDob','রোগীর জন্ম তারিখ','রোগীর তথ্য','companion'],
+  ['ptNationality','রোগীর Nationality কোড','রোগীর তথ্য','companion'], ['ptPassport','রোগীর পাসপোর্ট','রোগীর তথ্য','companion'],
+  ['ptVisaRef','রোগীর Visa Application ID','রোগীর তথ্য','companion'],
+
+  ['basePath','ছবি/PDF-এর মূল ফোল্ডার','ফাইলের ফোল্ডার']
+];
+var OPEN_SECTIONS = {'পাসপোর্ট':1,'পরিবার':1,'ঠিকানা':1,'যোগাযোগ ও ভ্রমণ':1,'রোগীর তথ্য':1,'ফাইলের ফোল্ডার':1, 'হোটেল (টুরিস্ট)':1};
+var PRESET_KEYS = {
+  hospital: ['hospName','hospAddr1','hospAddr2','hospCity','hospState','hospPhone','hospEmail','doctor'],
+  hotel: ['hotelName','hotelFullName','hotelAddr1','hotelAddr2','hotelPrvAdd2','hotelCity','hotelState','hotelPhone','hotelStayAddr','hotelStayPhone'],
+  agent: ['agentName','agentAddr1','agentAddr2','agentPhone']
+};
+var SEC_KIND = {}; SEC_KIND[SEC_HOSP] = 'hospital'; SEC_KIND[SEC_HOTEL] = 'hotel';   // এজেন্ট প্রিসেট নেই — সবসময় ডিফল্ট
+// "আগের জনের তথ্য কপি" — এই ঘরগুলো কপি হয় (পাসপোর্ট থেকে আসা ব্যক্তিগত তথ্য নয়)
+var COPY_KEYS = ['presAdd1','presAdd2','presAdd3','phone','email','journeyDate','returnDate','duration','entryType','entryPoint','exitPoint',
+  'hospName','hospAddr1','hospAddr2','hospCity','hospState','hospPhone','hospEmail','doctor','hospRef','disease',
+  'hotelName','hotelFullName','hotelAddr1','hotelAddr2','hotelPrvAdd2','hotelCity','hotelState','hotelPhone','hotelStayAddr','hotelStayPhone',
+  'agentName','agentAddr1','agentAddr2','agentPhone','companionCity','companionCountry',
+  'ptName','ptDob','ptNationality','ptPassport','ptVisaRef','basePath'];
+
+var S = { forms: [], notes: [], active: 0, result: null, presets: { hospital: [], hotel: [], agent: [] } };
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+var CFG = window.VISA_CONFIG || {};
+var IN_GAS = (typeof google !== 'undefined') && !!(google.script && google.script.run);   // Apps Script-এর ভেতরে চলছি কি?
+function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function cleanErr(m) { return String(m || 'অজানা ত্রুটি').replace(/^Error:\s*/, ''); }
+function getPass() { var el = $('pcInput'); return el ? el.value : ''; }
+function getApiUrl() { var el = $('apiInput'); return (el && el.value.trim()) || CFG.apiUrl || lsGet('visaApiUrl'); }
+// ডাকার নিয়ম: Apps Script-এর ভেতর থেকে চললে google.script.run; GitHub Pages থেকে চললে Apps Script API-তে fetch (পাসকোডসহ)
+function gs(fn) {
+  var args = [].slice.call(arguments, 1);
+  if (!IN_GAS) {
+    var url = getApiUrl();
+    if (!url) return Promise.reject(new Error('উপরের "API ঠিকানা" ঘরে Apps Script Web App-এর /exec ঠিকানা বসান।'));
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // "simple request" — CORS preflight লাগে না
+      body: JSON.stringify({ fn: fn, args: args, passcode: getPass() })
+    }).then(function (r) { return r.text(); }).then(function (t) {
+      var j;
+      try { j = JSON.parse(t); } catch (e) { throw new Error('সার্ভারের উত্তর বোঝা যায়নি। ডেপ্লয়মেন্টে "Who has access: Anyone" দেওয়া আছে তো?'); }
+      if (!j.ok) throw new Error(cleanErr(j.error));
+      return j.result;
+    });
+  }
+  return new Promise(function (res, rej) {
+    var r = google.script.run.withSuccessHandler(res).withFailureHandler(function (e) { rej(new Error(cleanErr(e && e.message ? e.message : e))); });
+    r[fn].apply(r, args);
+  });
+}
+
+function show(n) { ['step1','step2','step3'].forEach(function (s, i) { $(s).classList.toggle('hide', i !== n - 1); }); window.scrollTo(0, 0); }
+
+// ---------- ব্রাউজারে ফোল্ডার মনে রাখা ----------
+var DEF_BASE = 'G:\\India Visa\\1. Photo Macros\\';
+function storedBase() { try { return localStorage.getItem('visaBasePath') || ''; } catch (e) { return ''; } }
+// ডিফল্টের সমান বা খালি হলে মনে রাখা হয় না (তখন সবসময় আপনার দেওয়া ডিফল্ট কোডই চলবে)
+function saveBase(v) {
+  v = String(v || '').trim();
+  try { if (!v || v === DEF_BASE) localStorage.removeItem('visaBasePath'); else localStorage.setItem('visaBasePath', v); } catch (e) {}
+}
+
+// ===================== ধাপ ১ =====================
+var ROW_FIELDS = ['ptName','ptDob','ptNationality','ptPassport','ptVisaRef'];
+var ROW_LABELS = { ptName:'রোগীর নাম', ptDob:'রোগীর জন্ম তারিখ (DD/MM/YYYY)', ptNationality:'রোগীর Nationality কোড', ptPassport:'রোগীর পাসপোর্ট নং', ptVisaRef:'রোগীর Visa Application ID' };
+
+function addRow(copyFrom) {
+  var d = document.createElement('div'); d.className = 'appcard';
+  var type = copyFrom ? copyFrom.querySelector('.r-type').value : 'medical';
+  d.innerHTML =
+    '<div class="apphead"><b>আবেদনকারী <span class="rn"></span></b><button class="danger sm r-del">✕ বাদ দিন</button></div>' +
+    '<div class="grid">' +
+      '<label>ধরন<select class="r-type">' +
+        '<option value="medical">১। মেডিকেল</option><option value="companion">২। মেডিকেল সহযোগী</option><option value="tourist">৩। টুরিস্ট</option></select></label>' +
+      '<label>পাসপোর্টের ছবি/PDF <span class="note">(ফর্ম দিলে ঐচ্ছিক)</span><input type="file" class="r-pass" accept="image/*,application/pdf"></label>' +
+      '<label>সর্বশেষ ভিসার কপি (ঐচ্ছিক)<input type="file" class="r-visa" accept="image/*,application/pdf"></label>' +
+      '<label>পুরোনো ভিসা আবেদন ফর্ম (PDF) <span class="note">— দিলে সব তথ্য এখান থেকে আসবে</span><input type="file" class="r-form" accept="application/pdf,image/*"></label>' +
+    '</div>' +
+    '<div class="r-pt grid hide" style="margin-top:10px">' +
+      ROW_FIELDS.map(function (k) { return '<label>' + ROW_LABELS[k] + '<input type="text" class="r-' + k + '"></label>'; }).join('') +
+    '</div>';
+  $('rows').appendChild(d);
+  d.querySelector('.r-type').value = type;
+  if (copyFrom) ROW_FIELDS.forEach(function (k) { d.querySelector('.r-' + k).value = copyFrom.querySelector('.r-' + k).value; });
+  d.querySelector('.r-type').addEventListener('change', syncRows);
+  d.querySelector('.r-del').addEventListener('click', function () {
+    if (document.querySelectorAll('#rows .appcard').length > 1) { d.remove(); syncRows(); }
+  });
+  syncRows();
+}
+
+function rowEls() { return [].slice.call(document.querySelectorAll('#rows .appcard')); }
+
+function syncRows() {
+  var types = {};
+  rowEls().forEach(function (r, i) {
+    r.querySelector('.rn').textContent = String(i + 1);
+    var t = r.querySelector('.r-type').value; types[t] = 1;
+    r.querySelector('.r-pt').classList.toggle('hide', t !== 'companion');
+    r.querySelector('.r-del').classList.toggle('hide', rowEls().length < 2);
+  });
+  var anyMed = !!(types.medical || types.companion), anyTour = !!types.tourist;
+  document.querySelectorAll('.s-med').forEach(function (el) { el.classList.toggle('hide', !anyMed); });
+  document.querySelectorAll('.s-tour').forEach(function (el) { el.classList.toggle('hide', !anyTour); });
+}
+
+function fillPresetSelect(kind) {
+  var sel = $('p_' + kind); var cur = sel.value;
+  sel.innerHTML = '<option value="">ডিফল্ট (কোডের মান)</option>' +
+    S.presets[kind].map(function (p, i) { return '<option value="' + i + '">' + esc(p.label) + '</option>'; }).join('');
+  if (cur && sel.querySelector('option[value="' + cur + '"]')) sel.value = cur;
+}
+function fillAllPresets() { ['hospital','hotel'].forEach(fillPresetSelect); }
+
+var delArmed = {};
+document.querySelectorAll('[data-del]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var kind = b.dataset.del, sel = $('p_' + kind);
+    if (sel.value === '') return;
+    if (!delArmed[kind]) { delArmed[kind] = 1; b.textContent = 'নিশ্চিত?'; setTimeout(function () { delArmed[kind] = 0; b.textContent = 'মুছুন'; }, 3000); return; }
+    delArmed[kind] = 0; b.textContent = 'মুছুন';
+    var label = S.presets[kind][+sel.value].label;
+    gs('deletePreset', kind, label).then(function (P) { S.presets = P; fillAllPresets(); }).catch(function (e) { $('err1').textContent = e.message; });
+  });
+});
+
+var HOSP_NEW = ['hospName','hospAddr1','hospAddr2','hospCity','hospState','hospPhone','hospEmail','doctor'];
+$('btnAddHosp').addEventListener('click', function () {
+  var msg = $('nhMsg'), d = {};
+  HOSP_NEW.forEach(function (k) { d[k] = $('nh_' + k).value.trim(); });
+  if (!d.hospName || !d.hospAddr1 || !d.hospCity || !d.hospState) { msg.textContent = 'নাম, ঠিকানা ১, শহর ও রাজ্য অবশ্যই দিন।'; return; }
+  var label = d.hospName + ' (' + d.hospCity + ')';
+  msg.textContent = 'সেভ হচ্ছে…';
+  gs('savePreset', 'hospital', label, d).then(function (P) {
+    S.presets = P; fillAllPresets();
+    var idx = P.hospital.map(function (x) { return x.label; }).indexOf(label);
+    if (idx >= 0) $('p_hospital').value = String(idx);
+    HOSP_NEW.forEach(function (k) { $('nh_' + k).value = ''; });
+    msg.textContent = '✔ সেভ হয়েছে ও নিচের তালিকায় বেছে নেওয়া হয়েছে: ' + label;
+  }).catch(function (e) { msg.textContent = e.message; });
+});
+
+function presetData(kind) {
+  var v = $('p_' + kind).value;
+  return v === '' ? {} : (S.presets[kind][+v] || {}).data || {};
+}
+
+function fileToPayload(file) {
+  return new Promise(function (resolve, reject) {
+    if (!file) return resolve(null);
+    var fr = new FileReader();
+    fr.onerror = function () { reject(new Error('ফাইল পড়া যায়নি')); };
+    if (file.type === 'application/pdf') {
+      fr.onload = function () { resolve({ mime: 'application/pdf', data: String(fr.result).split(',')[1] }); };
+      return fr.readAsDataURL(file);
+    }
+    fr.onload = function () {
+      var img = new Image();
+      img.onerror = function () { reject(new Error('ছবি খোলা যায়নি')); };
+      img.onload = function () {
+        var max = 1800, w = img.width, h = img.height, k = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve({ mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.85).split(',')[1] });
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+$('btnAdd').addEventListener('click', function () {
+  var rows = rowEls(); addRow(rows.length ? rows[rows.length - 1] : null);
+});
+
+$('btnRead').addEventListener('click', function () {
+  $('err1').textContent = '';
+  var rows = rowEls();
+  for (var i = 0; i < rows.length; i++) {
+    if (!rows[i].querySelector('.r-pass').files[0] && !rows[i].querySelector('.r-form').files[0]) {
+      $('err1').textContent = 'আবেদনকারী ' + (i + 1) + '-এর পাসপোর্টের ছবি অথবা পুরোনো ভিসা ফর্ম (PDF) দিন।'; return;
+    }
+  }
+  var shared = {};
+  ['email','phone','basePath','hospRef','disease'].forEach(function (k) { var v = $('i_' + k).value.trim(); if (v) shared[k] = v; });
+  saveBase(shared.basePath || '');
+  var presetInit = Object.assign({}, presetData('hospital'), presetData('hotel'));
+
+  var btn = $('btnRead'); btn.disabled = true;
+  var forms = [], notes = [];
+  var chain = Promise.resolve();
+  rows.forEach(function (row, i) {
+    chain = chain.then(function () {
+      $('readStatus').textContent = 'পড়া হচ্ছে… ' + (i + 1) + '/' + rows.length;
+      var init = Object.assign({}, presetInit, shared, { type: row.querySelector('.r-type').value });
+      ROW_FIELDS.forEach(function (k) { var v = row.querySelector('.r-' + k).value.trim(); if (v) init[k] = v; });
+      return Promise.all([fileToPayload(row.querySelector('.r-pass').files[0]), fileToPayload(row.querySelector('.r-visa').files[0]),
+                          fileToPayload(row.querySelector('.r-form').files[0])])
+        .then(function (p) { return gs('extractData', { init: init, passport: p[0], visa: p[1], form: p[2] }); })
+        .then(function (res) { forms.push(res.form); notes.push(res.notes || []); })
+        .catch(function (e) { throw new Error('আবেদনকারী ' + (i + 1) + ': ' + e.message); });
+    });
+  });
+  chain.then(function () {
+    btn.disabled = false; $('readStatus').textContent = '';
+    S.forms = forms; S.notes = notes; S.active = 0; renderStep2(); show(2);
+  }).catch(function (e) {
+    btn.disabled = false; $('readStatus').textContent = ''; $('err1').textContent = e.message;
+  });
+});
+
+// ---------- পুরোনো আবেদন খোঁজা ----------
+$('btnSearch').addEventListener('click', function () {
+  var q = $('q_log').value.trim(); var out = $('logResult'); out.textContent = 'খোঁজা হচ্ছে…';
+  gs('searchLog', q).then(function (rows) {
+    if (!rows.length) { out.innerHTML = '<div class="note">কিছু পাওয়া যায়নি।</div>'; return; }
+    out.innerHTML = '<table><tr><th>তারিখ</th><th>ধরন</th><th>নাম</th><th>পাসপোর্ট</th><th>ভ্রমণ</th><th>ফোন</th></tr>' +
+      rows.map(function (r) { return '<tr><td>' + esc(r.created) + '</td><td>' + esc(r.type) + '</td><td>' + esc(r.name) + '</td><td>' +
+        esc(r.passport) + '</td><td>' + esc(r.journey) + '</td><td>' + esc(r.phone) + '</td></tr>'; }).join('') + '</table>';
+  }).catch(function (e) { out.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+});
+
+// ===================== ধাপ ২ =====================
+function renderStep2() {
+  var tabs = $('tabs'); tabs.innerHTML = '';
+  var area = $('formArea'); area.innerHTML = '';
+  S.forms.forEach(function (form, i) {
+    var name = ((form.givenName || '') + ' ' + (form.surname || '')).trim() || ('আবেদনকারী ' + (i + 1));
+    var tb = document.createElement('button'); tb.className = 'tab' + (i === S.active ? ' on' : ''); tb.textContent = (i + 1) + '. ' + name;
+    tb.addEventListener('click', function () { S.active = i; syncTabs(); });
+    tabs.appendChild(tb);
+    area.appendChild(buildApplicantPane(form, i));
+  });
+  syncTabs();
+}
+function syncTabs() {
+  [].forEach.call($('tabs').children, function (b, i) { b.classList.toggle('on', i === S.active); });
+  [].forEach.call($('formArea').children, function (p, i) { p.classList.toggle('hide', i !== S.active); });
+}
+
+function buildApplicantPane(form, idx) {
+  var pane = document.createElement('div'); pane.dataset.idx = idx;
+  var tlabel = { medical: 'মেডিকেল', companion: 'মেডিকেল সহযোগী', tourist: 'টুরিস্ট' }[form.type];
+
+  var top = document.createElement('div'); top.className = 'card';
+  var notes = S.notes[idx] || [];
+  top.innerHTML = '<b>ধরন: ' + tlabel + '</b>' +
+    (notes.length ? '<div class="notes" style="margin-top:8px">' + notes.map(function (n) {
+      return '<div class="n-' + n.level + '">' + (n.level === 'warn' ? '⚠ ' : n.level === 'ok' ? '✔ ' : 'ℹ ') + esc(n.text) + '</div>'; }).join('') + '</div>' : '');
+  if (idx > 0) {
+    var cp = document.createElement('div'); cp.className = 'row';
+    cp.innerHTML = '<button class="sec sm">⧉ আগের জনের ঠিকানা, ভ্রমণ, হাসপাতাল/হোটেল ও এজেন্টের তথ্য কপি করুন</button>';
+    cp.querySelector('button').addEventListener('click', function () { copyFromPrev(idx); });
+    top.appendChild(cp);
+  }
+  pane.appendChild(top);
+
+  var sections = {}, order = [];
+  FIELDS.forEach(function (f) {
+    if (f[3] && f[3].split(',').indexOf(form.type) < 0) return;
+    if (!sections[f[2]]) { sections[f[2]] = []; order.push(f[2]); }
+    sections[f[2]].push(f);
+  });
+  order.forEach(function (name) {
+    var card = document.createElement('div'); card.className = 'card';
+    var inner = '<div class="grid">' + sections[name].map(function (f) {
+      return '<label>' + f[1] + '<input type="text" data-k="' + f[0] + '" value="' + esc(form[f[0]]) + '"></label>';
+    }).join('') + '</div>';
+    var kind = SEC_KIND[name];
+    if (kind) inner += '<div class="preset-row"><label>প্রিসেটের নাম<input type="text" class="plabel" placeholder="খালি রাখলে নিজে হবে: নাম (শহর)"></label>' +
+      '<button class="sec sm savep" data-kind="' + kind + '">এটা প্রিসেটে সেভ করুন</button><span class="note pmsg"></span></div>';
+    var open = OPEN_SECTIONS[name] || (name === 'Consent letter (১৮ বছরের কম)' && !!form.minor);
+    card.innerHTML = open ? '<h2>' + name + '</h2>' + inner : '<details><summary>' + name + '</summary>' + inner + '</details>';
+    pane.appendChild(card);
+  });
+
+  pane.querySelectorAll('.savep').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var kind = b.dataset.kind, wrap = b.parentNode, msg = wrap.querySelector('.pmsg');
+      var data = {};
+      PRESET_KEYS[kind].forEach(function (k) { var el = pane.querySelector('[data-k="' + k + '"]'); data[k] = el ? el.value.trim() : ''; });
+      var labelEl = wrap.querySelector('.plabel');
+      var label = labelEl.value.trim();
+      if (!label) {   // নাম না দিলে নিজে বানানো: "নাম (শহর)"
+        var nm = kind === 'hospital' ? data.hospName : data.hotelName, ct = kind === 'hospital' ? data.hospCity : data.hotelCity;
+        label = nm ? (nm + (ct ? ' (' + ct + ')' : '')) : '';
+        if (!label) { msg.textContent = 'আগে উপরের ঘরে হাসপাতাল/হোটেলের নাম লিখুন।'; return; }
+        labelEl.value = label;
+      }
+      msg.textContent = 'সেভ হচ্ছে…';
+      gs('savePreset', kind, label, data).then(function (P) {
+        S.presets = P; fillAllPresets(); msg.textContent = '✔ সেভ হয়েছে: ' + label;
+      }).catch(function (e) { msg.textContent = e.message; });
+    });
+  });
+  return pane;
+}
+
+function readPane(idx) {
+  var f = Object.assign({}, S.forms[idx]);
+  $('formArea').children[idx].querySelectorAll('input[data-k]').forEach(function (el) { f[el.dataset.k] = el.value.trim(); });
+  return f;
+}
+
+function copyFromPrev(idx) {
+  var prev = $('formArea').children[idx - 1], cur = $('formArea').children[idx], n = 0;
+  COPY_KEYS.forEach(function (k) {
+    var a = prev.querySelector('[data-k="' + k + '"]'), b = cur.querySelector('[data-k="' + k + '"]');
+    if (a && b) { b.value = a.value; n++; }
+  });
+  var msg = cur.querySelector('.card .row'); if (msg) { var s = document.createElement('span'); s.className = 'note'; s.textContent = '✔ ' + n + 'টি ঘর কপি হয়েছে'; msg.appendChild(s); }
+}
+
+$('btnBack').addEventListener('click', function () { show(1); });
+$('btnEdit').addEventListener('click', function () { show(2); });
+$('btnNew').addEventListener('click', function () {
+  S.forms = []; S.notes = []; S.result = null;
+  $('rows').innerHTML = ''; addRow(null); show(1);
+});
+
+$('btnGen').addEventListener('click', function () {
+  $('err2').textContent = '';
+  var btn = $('btnGen'); btn.disabled = true; btn.textContent = 'তৈরি হচ্ছে…';
+  var forms = S.forms.map(function (_, i) { return readPane(i); });
+  S.forms = forms;
+  if (forms[0]) saveBase(forms[0].basePath);
+  gs('generateBatch', forms).then(function (res) {
+    btn.disabled = false; btn.textContent = 'সবার .iim ও Word তৈরি করুন';
+    S.result = res; renderResult(res); show(3);
+  }).catch(function (e) {
+    btn.disabled = false; btn.textContent = 'সবার .iim ও Word তৈরি করুন'; $('err2').textContent = e.message;
+  });
+});
+
+// ===================== ধাপ ৩ =====================
+function download(name, blob) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+}
+function b64Blob(b64, mime) {
+  var bin = atob(b64), u = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: mime });
+}
+var MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+function renderResult(res) {
+  var zr = $('zipRow'); zr.innerHTML = '';
+  if (res.zip) {
+    var zb = document.createElement('button'); zb.textContent = '⬇ সব ফাইল ZIP (' + res.zip.name + ')';
+    zb.addEventListener('click', function () { download(res.zip.name, b64Blob(res.zip.b64, 'application/zip')); });
+    zr.appendChild(zb);
+  }
+  if (res.logUrl) { var a = document.createElement('a'); a.href = res.logUrl; a.target = '_blank'; a.textContent = 'আবেদনের লগ শিট খুলুন ↗'; a.style.marginLeft = '8px'; zr.appendChild(a); }
+
+  var box = $('results'); box.innerHTML = '';
+  res.applicants.forEach(function (a) {
+    var d = document.createElement('div'); d.className = 'result';
+    if (a.error) { d.innerHTML = '<b>' + esc(a.name) + '</b><div class="err">' + esc(a.error) + '</div><div class="note">ফর্মে ফিরে ঠিক করে আবার তৈরি করুন।</div>'; box.appendChild(d); return; }
+    d.innerHTML = '<b>' + esc(a.name) + '</b>' +
+      (a.warnings || []).map(function (w) { return '<div class="n-warn">⚠ ' + esc(w) + '</div>'; }).join('') +
+      '<div class="row dl"></div>' +
+      '<details style="margin-top:8px"><summary>এই ফাইলগুলো ফোল্ডারে থাকতে হবে</summary><div class="note">' +
+      a.paths.map(esc).join('<br>') + '</div></details>';
+    var dl = d.querySelector('.dl');
+    var b1 = document.createElement('button'); b1.className = 'sec sm'; b1.textContent = '⬇ ' + a.iimName;
+    b1.addEventListener('click', function () { download(a.iimName, new Blob([a.iim], { type: 'text/plain;charset=utf-8' })); });
+    dl.appendChild(b1);
+    a.docs.forEach(function (doc) {
+      var b = document.createElement('button'); b.className = 'sec sm'; b.textContent = '⬇ ' + doc.name;
+      b.addEventListener('click', function () { download(doc.name, b64Blob(doc.b64, MIME_DOCX)); });
+      dl.appendChild(b);
+    });
+    box.appendChild(d);
+  });
+}
+
+// ===================== শুরু =====================
+addRow(null);
+$('i_basePath').value = storedBase();
+gs('getDefaults').then(function (d) {
+  S.presets = d.presets || S.presets; fillAllPresets();
+  if (d.basePath) DEF_BASE = d.basePath;
+}).catch(function () { fillAllPresets(); });
+fillAllPresets();
+
+// ===================== নেভিগেশন (হোম / সেকশন) =====================
+function goSection(name) {
+  ['home', 'iim', 'check'].forEach(function (k) {
+    var el = k === 'home' ? $('home') : $('sec-' + k);
+    el.classList.toggle('hide', k !== name);
+  });
+  [].forEach.call(document.querySelectorAll('.nav button'), function (b) { b.classList.toggle('on', b.dataset.go === name); });
+  window.scrollTo(0, 0);
+}
+[].forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.addEventListener('click', function () { goSection(b.dataset.go); }); });
+goSection('home');
+
+// GitHub Pages মোড (Apps Script-এর বাইরে): API ঠিকানা ও পাসকোডের ঘর দেখানো, এই ব্রাউজারে মনে রাখা
+if (!IN_GAS) {
+  $('pcBox').classList.remove('hide');
+  $('apiInput').value = CFG.apiUrl || lsGet('visaApiUrl');
+  $('pcInput').value = lsGet('visaPasscode');
+  var reloadDefaults = function () {
+    lsSet('visaApiUrl', $('apiInput').value.trim()); lsSet('visaPasscode', $('pcInput').value);
+    if (!getApiUrl()) return;
+    gs('getDefaults').then(function (d) { S.presets = d.presets || S.presets; fillAllPresets(); }).catch(function () {});
+  };
+  $('apiInput').addEventListener('change', reloadDefaults);
+  $('pcInput').addEventListener('change', reloadDefaults);
+}
+
+(function () {
+const ICON = { ok: '✅', bad: '❌', warn: '⚠️', diff: '🔄', same: '＝' };
+
+  function readFile(input, required) {
+    return new Promise(function (resolve, reject) {
+      const f = input.files[0];
+      if (!f) return required ? reject(new Error('নতুন ভিসা ফর্ম বেছে নিন')) : resolve(null);
+      if (f.size > 8 * 1024 * 1024) return reject(new Error(f.name + ' ফাইল ৮MB-এর বেশি'));
+      const r = new FileReader();
+      r.onload = function () {
+        const s = String(r.result);
+        resolve({ name: f.name, mime: f.type || 'application/pdf', data: s.slice(s.indexOf(',') + 1) });
+      };
+      r.onerror = function () { reject(new Error('ফাইল পড়া যায়নি')); };
+      r.readAsDataURL(f);
+    });
+  }
+
+  document.getElementById('ck_go').onclick = async function () {
+    const btn = this, st = document.getElementById('ck_status');
+    try {
+      btn.disabled = true;
+      st.textContent = 'ফাইল পড়া হচ্ছে…';
+      const nv = await readFile(document.getElementById('ck_nv'), true);
+      const pp = await readFile(document.getElementById('ck_pp'), false);
+      const ov = await readFile(document.getElementById('ck_ov'), false);
+      const n = 1 + (pp ? 1 : 0) + (ov ? 1 : 0);
+      st.textContent = 'AI দিয়ে ' + n + 'টি ফাইল বিশ্লেষণ চলছে (ফাইলপ্রতি ১৫–৪০ সেকেন্ড লাগতে পারে)…';
+      gs('checkDocuments', pp, nv, ov)
+        .then(function (res) { btn.disabled = false; st.textContent = ''; render(res); })
+        .catch(function (err) { btn.disabled = false; st.textContent = 'ত্রুটি: ' + err.message; });
+    } catch (e) {
+      btn.disabled = false;
+      st.textContent = e.message;
+    }
+  };
+
+  function cell(tr, text) {
+    const td = document.createElement('td');
+    td.textContent = text;
+    tr.appendChild(td);
+  }
+
+  function render(res) {
+    const out = document.getElementById('ck_out');
+    out.innerHTML = '';
+    res.sections.forEach(function (sec) {
+      const h = document.createElement('h2');
+      h.textContent = sec.title;
+      out.appendChild(h);
+
+      const count = { ok: 0, bad: 0, warn: 0, diff: 0, same: 0 };
+      sec.rows.forEach(function (r) { count[r.status] = (count[r.status] || 0) + 1; });
+      const c = document.createElement('div');
+      c.className = 'count';
+      c.textContent = sec.isDiff
+        ? '🔄 পরিবর্তিত: ' + (count.diff + count.bad) + '   ＝ অপরিবর্তিত: ' + count.same + (count.bad ? '   ❌ পরিচয়ের তথ্য বদলেছে: ' + count.bad : '')
+        : '✅ ঠিক: ' + count.ok + '   ❌ অমিল: ' + count.bad + '   ⚠️ দেখুন: ' + count.warn;
+      out.appendChild(c);
+
+      if (sec.isDiff) {
+        const lab = document.createElement('label');
+        lab.className = 'toggle';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        lab.appendChild(cb);
+        lab.appendChild(document.createTextNode(' অপরিবর্তিত ঘরও দেখান'));
+        out.appendChild(lab);
+        cb.onchange = function () {
+          document.getElementById('ck_out').querySelectorAll('tr.same').forEach(function (tr) { tr.classList.toggle('hidden', !cb.checked); });
+        };
+      }
+
+      const wrap = document.createElement('div');
+      wrap.className = 'ck-wrap';
+      const tbl = document.createElement('table');
+      const thead = document.createElement('thead');
+      const hr = document.createElement('tr');
+      const useCols = sec.noteOnly ? [0, 3] : [0, 1, 2, 3];
+      useCols.forEach(function (i) {
+        const th = document.createElement('th');
+        th.textContent = sec.headers[i];
+        hr.appendChild(th);
+      });
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+
+      const tb = document.createElement('tbody');
+      sec.rows.forEach(function (r) {
+        const tr = document.createElement('tr');
+        tr.className = r.status + (r.status === 'same' ? ' hidden' : '');
+        cell(tr, ICON[r.status] + ' ' + r.field);
+        if (!sec.noteOnly) { cell(tr, r.passport); cell(tr, r.visa); }
+        cell(tr, r.note);
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb);
+      wrap.appendChild(tbl);
+      out.appendChild(wrap);
+    });
+  }
+})();
+</script>
+</body>
+</html>
