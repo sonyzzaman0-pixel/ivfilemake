@@ -138,8 +138,8 @@
       <div class="grid">
         <label>Email<input type="email" id="i_email"></label>
         <label>ফোন নম্বর (01XXXXXXXXX)<input type="text" id="i_phone"></label>
-        <label class="s-med">Hospital Reference No<input type="text" id="i_hospRef" placeholder="M301126CVQNI"></label>
-        <label class="s-med">Disease / রোগ<input type="text" id="i_disease" placeholder="ENT PATIENT"></label>
+        <label class="s-pat">Hospital Reference No<input type="text" id="i_hospRef" placeholder="M301126CVQNI"></label>
+        <label class="s-pat">Disease / রোগ<input type="text" id="i_disease" placeholder="ENT PATIENT"></label>
       </div>
       <div class="grid" style="margin-top:10px">
         <div class="sel-del s-med"><label>হাসপাতাল<select id="p_hospital"></select></label><button class="danger sm" data-del="hospital">মুছুন</button></div>
@@ -263,9 +263,12 @@ var FIELDS = [
 
   ['oldVisaNo','আগের ভিসা নং (না থাকলে খালি)','আগের ভিসা'], ['oldVisaType','আগের ভিসার টাইপ কোড','আগের ভিসা'],
   ['oldVisaPlace','Issue place','আগের ভিসা'], ['oldVisaDate','Issue date','আগের ভিসা'],
+  ['prvAdd1','আগের ভ্রমণে থাকার ঠিকানা ১ (খালি = ডিফল্ট)','আগের ভিসা'], ['prvAdd2','ঠিকানা ২ (খালি = ডিফল্ট)','আগের ভিসা'],
+  ['prvAdd3','ঠিকানা ৩ / শহর (খালি = ডিফল্ট)','আগের ভিসা'], ['prvCity','Cities visited (খালি = ডিফল্ট)','আগের ভিসা'],
 
   ['religion','Religion','অন্যান্য (ডিফল্ট)'], ['education','Education','অন্যান্য (ডিফল্ট)'], ['identityMarks','Identity marks','অন্যান্য (ডিফল্ট)'],
   ['occupation','Occupation','অন্যান্য (ডিফল্ট)'], ['occupationOther','Occupation (other)','অন্যান্য (ডিফল্ট)'],
+  ['occFlag','Occupation flag (HOUSE WIFE হলে S, নইলে খালি)','অন্যান্য (ডিফল্ট)'],
   ['empName','Employer','অন্যান্য (ডিফল্ট)'], ['empDesignation','Designation','অন্যান্য (ডিফল্ট)'],
   ['empAddress','Employer address','অন্যান্য (ডিফল্ট)'], ['empPhone','Employer phone','অন্যান্য (ডিফল্ট)'],
 
@@ -273,7 +276,7 @@ var FIELDS = [
   ['hospAddr2','ঠিকানা ২',SEC_HOSP,'medical,companion'], ['hospCity','শহর',SEC_HOSP,'medical,companion'],
   ['hospState','রাজ্য',SEC_HOSP,'medical,companion'], ['hospPhone','ফোন',SEC_HOSP,'medical,companion'],
   ['hospEmail','ইমেইল',SEC_HOSP,'medical,companion'], ['doctor','ডাক্তার',SEC_HOSP,'medical,companion'],
-  ['hospRef','Hospital Ref No',SEC_HOSP,'medical,companion'], ['disease','Disease',SEC_HOSP,'medical,companion'],
+  ['hospRef','Hospital Ref No',SEC_HOSP,'medical'], ['disease','Disease',SEC_HOSP,'medical'],
 
   ['hotelName','হোটেলের নাম',SEC_HOTEL,'tourist'], ['hotelFullName','হোটেলের পূর্ণ নাম (Pvt Ltd সহ)',SEC_HOTEL,'tourist'],
   ['hotelAddr1','ঠিকানা ১',SEC_HOTEL,'tourist'], ['hotelAddr2','ঠিকানা ২',SEC_HOTEL,'tourist'],
@@ -392,6 +395,7 @@ function syncRows() {
   var anyMed = !!(types.medical || types.companion), anyTour = !!types.tourist;
   document.querySelectorAll('.s-med').forEach(function (el) { el.classList.toggle('hide', !anyMed); });
   document.querySelectorAll('.s-tour').forEach(function (el) { el.classList.toggle('hide', !anyTour); });
+  document.querySelectorAll('.s-pat').forEach(function (el) { el.classList.toggle('hide', !types.medical); });
 }
 
 function fillPresetSelect(kind) {
